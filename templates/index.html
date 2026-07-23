@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Pantry Management System - Zero Food Waste & Smart Inventory</title>
+    <meta name="description" content="AI-powered Pantry Management System featuring SQLite database storage, automatic expiry detection, Gemini AI recipe generator, smart shopping list, and health analytics.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand-header">
+                <div class="brand-icon"><i class="fa-solid fa-kitchen-set"></i></div>
+                <div>
+                    <div class="brand-title">AI Pantry</div>
+                    <div class="brand-tag">Smart Manager</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li>
+                    <a class="nav-link active" data-section="dashboard-section">
+                        <i class="fa-solid fa-chart-line"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" data-section="view-pantry-section">
+                        <i class="fa-solid fa-boxes-stacked"></i> View Pantry
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" data-section="add-item-section">
+                        <i class="fa-solid fa-circle-plus"></i> Add Food Item
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" data-section="recipes-section">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Recipe Generator
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" data-section="shopping-section">
+                        <i class="fa-solid fa-cart-shopping"></i> Smart Shopping List
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" data-section="analytics-section">
+                        <i class="fa-solid fa-chart-pie"></i> Analytics
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="api-key-input-group">
+                    <label for="gemini-key"><i class="fa-solid fa-key"></i> Gemini API Key (Optional)</label>
+                    <input type="password" id="gemini-key" placeholder="Paste key for live AI..." autocomplete="off">
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content">
+            
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="dashboard-section" class="content-section active">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">Pantry Overview</h1>
+                        <p class="page-subtitle">Track freshness, monitor expiry alerts, and optimize food inventory.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="switchSection('add-item-section')">
+                        <i class="fa-solid fa-plus"></i> Add Food
+                    </button>
+                </div>
+
+                <!-- PANTRY HEALTH SCORE CARD -->
+                <div class="health-score-card">
+                    <div class="health-info">
+                        <h2>📈 Pantry Health Score</h2>
+                        <p id="health-description">Your pantry freshness score is dynamically evaluated based on total vs expiring items.</p>
+                    </div>
+                    <div class="health-meter">
+                        <div class="health-circle" id="health-circle">
+                            <div class="health-circle-inner" id="health-score-val">100%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI STATS CARDS -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="color: var(--accent-blue);"><i class="fa-solid fa-box-archive"></i></div>
+                        <div class="stat-info">
+                            <h3>Total Items</h3>
+                            <div class="stat-value" id="stat-total">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="color: var(--status-fresh);"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="stat-info">
+                            <h3>Fresh Items</h3>
+                            <div class="stat-value" id="stat-fresh" style="color: var(--status-fresh);">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="color: var(--status-warning);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="stat-info">
+                            <h3>Expiring Soon</h3>
+                            <div class="stat-value" id="stat-expiring" style="color: var(--status-warning);">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="color: var(--status-danger);"><i class="fa-solid fa-skull-crossbones"></i></div>
+                        <div class="stat-info">
+                            <h3>Expired Items</h3>
+                            <div class="stat-value" id="stat-expired" style="color: var(--status-danger);">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NOTIFICATIONS & ALERTS -->
+                <h3 style="font-size: 1.2rem; margin-bottom: 16px;"><i class="fa-solid fa-bell"></i> Expiry Alerts & Reminders</h3>
+                <div id="notifications-container" class="notifications-list">
+                    <!-- Dynamic notifications -->
+                </div>
+
+                <!-- RECENTLY ADDED PREVIEW -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin: 32px 0 16px 0;">
+                    <h3 style="font-size: 1.2rem;"><i class="fa-solid fa-clock-rotate-left"></i> Urgent Items to Use First</h3>
+                    <a style="color: var(--accent-indigo); cursor: pointer; font-size: 0.9rem; font-weight: 600;" onclick="switchSection('view-pantry-section')">View All Pantry Cards &rarr;</a>
+                </div>
+                <div id="dashboard-urgent-grid" class="pantry-grid">
+                    <!-- Urgent food cards -->
+                </div>
+            </section>
+
+            <!-- SECTION 2: VIEW PANTRY (CARDS VIEW) -->
+            <section id="view-pantry-section" class="content-section">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">📦 View Pantry Inventory</h1>
+                        <p class="page-subtitle">All stored food items rendered as individual visual cards with emojis & live status badges.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="switchSection('add-item-section')">
+                        <i class="fa-solid fa-plus"></i> Add New Item
+                    </button>
+                </div>
+
+                <!-- FILTERS BAR -->
+                <div class="filters-bar">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="pantry-search" placeholder="Search food items by name..." oninput="filterPantry()">
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-filter"></i> Category:</label>
+                        <select id="filter-category" onchange="filterPantry()">
+                            <option value="All">All Categories</option>
+                            <option value="Produce">Produce</option>
+                            <option value="Dairy & Eggs">Dairy & Eggs</option>
+                            <option value="Meat & Poultry">Meat & Poultry</option>
+                            <option value="Seafood">Seafood</option>
+                            <option value="Bakery">Bakery</option>
+                            <option value="Grains & Pasta">Grains & Pasta</option>
+                            <option value="Beverages">Beverages</option>
+                            <option value="Frozen">Frozen</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Snacks">Snacks</option>
+                            <option value="Condiments & Spices">Condiments & Spices</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-warehouse"></i> Storage:</label>
+                        <select id="filter-location" onchange="filterPantry()">
+                            <option value="All">All Locations</option>
+                            <option value="Fridge">Fridge</option>
+                            <option value="Freezer">Freezer</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Cabinet">Cabinet</option>
+                            <option value="Countertop">Countertop</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-shield-heart"></i> Status:</label>
+                        <select id="filter-status" onchange="filterPantry()">
+                            <option value="All">All Statuses</option>
+                            <option value="Fresh">🟢 Fresh</option>
+                            <option value="Expiring Soon">🟡 Expiring Soon</option>
+                            <option value="Expired">🔴 Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- MAIN FOOD CARDS CONTAINER -->
+                <div id="pantry-cards-grid" class="pantry-grid">
+                    <!-- Dynamic food cards rendered here -->
+                </div>
+            </section>
+
+            <!-- SECTION 3: ADD FOOD ITEM -->
+            <section id="add-item-section" class="content-section">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">➕ Add Food Item</h1>
+                        <p class="page-subtitle">Store new items in your SQLite database with automatic emoji and expiry tracking.</p>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <form id="add-food-form" onsubmit="handleAddFood(event)">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label for="food-name">Food Item Name *</label>
+                                <input type="text" id="food-name" class="form-control" placeholder="e.g. Fresh Strawberries, Organic Milk, Chicken Breast" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="food-category">Category *</label>
+                                <select id="food-category" class="form-control" required>
+                                    <option value="">Select Category...</option>
+                                    <option value="Produce">🥦 Produce (Fruits & Veggies)</option>
+                                    <option value="Dairy & Eggs">🥛 Dairy & Eggs</option>
+                                    <option value="Meat & Poultry">🍗 Meat & Poultry</option>
+                                    <option value="Seafood">🐟 Seafood</option>
+                                    <option value="Bakery">🍞 Bakery</option>
+                                    <option value="Grains & Pasta">🍝 Grains & Pasta</option>
+                                    <option value="Beverages">🧃 Beverages</option>
+                                    <option value="Frozen">🧊 Frozen Foods</option>
+                                    <option value="Pantry">🥫 Pantry Staples</option>
+                                    <option value="Snacks">🍿 Snacks & Sweets</option>
+                                    <option value="Condiments & Spices">🧂 Condiments & Spices</option>
+                                    <option value="Other">📦 Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="storage-location">Storage Location *</label>
+                                <select id="storage-location" class="form-control" required>
+                                    <option value="Fridge">🧊 Fridge</option>
+                                    <option value="Freezer">❄️ Freezer</option>
+                                    <option value="Pantry">🧺 Pantry</option>
+                                    <option value="Cabinet">🚪 Cabinet</option>
+                                    <option value="Countertop">🧺 Countertop</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="food-quantity">Quantity *</label>
+                                <input type="number" id="food-quantity" class="form-control" min="0.01" step="any" value="1" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="food-unit">Unit *</label>
+                                <select id="food-unit" class="form-control" required>
+                                    <option value="pcs">pcs</option>
+                                    <option value="kg">kg</option>
+                                    <option value="g">g</option>
+                                    <option value="liters">liters</option>
+                                    <option value="ml">ml</option>
+                                    <option value="pack">pack</option>
+                                    <option value="box">box</option>
+                                    <option value="bottle">bottle</option>
+                                    <option value="can">can</option>
+                                    <option value="loaf">loaf</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="purchase-date">Purchase Date *</label>
+                                <input type="date" id="purchase-date" class="form-control" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="expiry-date">Expiry Date *</label>
+                                <input type="date" id="expiry-date" class="form-control" required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="food-notes">Notes / Brand (Optional)</label>
+                                <textarea id="food-notes" class="form-control" rows="2" placeholder="e.g. Organic, Keep chilled, opened on Monday..."></textarea>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('add-food-form').reset()">Reset</button>
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save to Pantry DB</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- SECTION 4: AI RECIPE GENERATOR -->
+            <section id="recipes-section" class="content-section">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">🤖 AI Recipe Generator</h1>
+                        <p class="page-subtitle">Uses Gemini AI to create zero-waste recipes using ingredients that are about to expire.</p>
+                    </div>
+                </div>
+
+                <div class="ai-hero-banner">
+                    <div class="ai-hero-text">
+                        <h3><i class="fa-solid fa-sparkles"></i> Zero-Waste Culinary Assistant</h3>
+                        <p>Automatically scans your pantry for expiring items and devises custom recipes to eliminate food waste.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btn-generate-recipes" onclick="triggerAIRecipes()">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Recipes
+                    </button>
+                </div>
+
+                <div id="recipes-container" class="recipes-grid">
+                    <!-- AI generated recipe cards will appear here -->
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--bg-card); border-radius: var(--radius-lg); color: var(--text-secondary);">
+                        <i class="fa-solid fa-utensils" style="font-size: 3rem; margin-bottom: 12px; color: var(--accent-indigo);"></i>
+                        <p>Click <strong>"Generate AI Recipes"</strong> above to turn your expiring pantry ingredients into delicious meals!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 5: SMART SHOPPING LIST -->
+            <section id="shopping-section" class="content-section">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">🛒 Smart Shopping List</h1>
+                        <p class="page-subtitle">AI generates intelligent restock lists based on expired, low-stock, and missing staples.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="triggerAIShoppingList()">
+                        <i class="fa-solid fa-rotate-right"></i> Refresh AI List
+                    </button>
+                </div>
+
+                <div class="shopping-container" id="shopping-container">
+                    <!-- Shopping list grouped by aisles will be rendered here -->
+                </div>
+            </section>
+
+            <!-- SECTION 6: ANALYTICS DASHBOARD -->
+            <section id="analytics-section" class="content-section">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="page-title">📊 Analytics Dashboard</h1>
+                        <p class="page-subtitle">Visual analysis of category distributions, expiry statuses, and storage utilization.</p>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fa-solid fa-chart-pie"></i> Food Categories Distribution</div>
+                        <canvas id="chart-categories"></canvas>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title"><i class="fa-solid fa-chart-bar"></i> Expiry Status Breakdown</div>
+                        <canvas id="chart-statuses"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- EDIT ITEM MODAL DIALOG -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-pen-to-square"></i> Edit Food Item</h3>
+                <button class="close-modal" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form id="edit-food-form" onsubmit="handleSaveEdit(event)">
+                <input type="hidden" id="edit-item-id">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="edit-food-name">Food Item Name *</label>
+                        <input type="text" id="edit-food-name" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-food-category">Category *</label>
+                        <select id="edit-food-category" class="form-control" required>
+                            <option value="Produce">Produce</option>
+                            <option value="Dairy & Eggs">Dairy & Eggs</option>
+                            <option value="Meat & Poultry">Meat & Poultry</option>
+                            <option value="Seafood">Seafood</option>
+                            <option value="Bakery">Bakery</option>
+                            <option value="Grains & Pasta">Grains & Pasta</option>
+                            <option value="Beverages">Beverages</option>
+                            <option value="Frozen">Frozen</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Snacks">Snacks</option>
+                            <option value="Condiments & Spices">Condiments & Spices</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-storage-location">Storage Location *</label>
+                        <select id="edit-storage-location" class="form-control" required>
+                            <option value="Fridge">Fridge</option>
+                            <option value="Freezer">Freezer</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Cabinet">Cabinet</option>
+                            <option value="Countertop">Countertop</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-food-quantity">Quantity *</label>
+                        <input type="number" id="edit-food-quantity" class="form-control" min="0.01" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-food-unit">Unit *</label>
+                        <select id="edit-food-unit" class="form-control" required>
+                            <option value="pcs">pcs</option>
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="liters">liters</option>
+                            <option value="ml">ml</option>
+                            <option value="pack">pack</option>
+                            <option value="box">box</option>
+                            <option value="bottle">bottle</option>
+                            <option value="can">can</option>
+                            <option value="loaf">loaf</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-purchase-date">Purchase Date *</label>
+                        <input type="date" id="edit-purchase-date" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-expiry-date">Expiry Date *</label>
+                        <input type="date" id="edit-expiry-date" class="form-control" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="edit-food-notes">Notes</label>
+                        <textarea id="edit-food-notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Update Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom JS App -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

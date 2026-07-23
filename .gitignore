@@ -1,0 +1,16 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# SQLite Database (optional: remove if you want default seed data committed)
+*.sqlite3
+
+# Environment files
+.env
